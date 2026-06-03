@@ -1,0 +1,40 @@
+# Alpacatest
+
+A minimal, read-only connectivity test for [Alpaca Markets](https://alpaca.markets/).
+
+`check_account.py` authenticates against the **live** Alpaca trading API and
+prints your account summary. It does **not** place, modify, or cancel any
+orders — it is purely a connection/auth check.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # then fill in your live API keys
+```
+
+## Run
+
+Provide credentials via environment variables (or your `.env`):
+
+```bash
+export APCA_API_KEY_ID=your_live_key_id
+export APCA_API_SECRET_KEY=your_live_secret_key
+python3 check_account.py
+```
+
+Expected output on success:
+
+```
+Connected to Alpaca (LIVE) successfully.
+
+Account number : ...
+Status         : ACTIVE
+...
+```
+
+## Notes
+
+- This connects to the **live** endpoint (`paper=False`). Even so, this script
+  only reads account data and never submits orders.
+- Keep your API secret out of version control. `.env` is gitignored.
