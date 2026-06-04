@@ -1,61 +1,50 @@
 #!/usr/bin/env python3
-"""Connect to Alpaca Markets and check the account.
+"""Connect to Alpaca Markets and check the account (read-only).
 
-This script is read-only: it authenticates and prints account details.
-It does NOT place, modify, or cancel any orders.
+Authenticates and prints account details. Does NOT place, modify, or cancel
+any orders. Credentials are loaded from .env / environment (see alpaca_client).
 
-Credentials are read from environment variables:
-    APCA_API_KEY_ID      your Alpaca API key id
-    APCA_API_SECRET_KEY  your Alpaca API secret key
-
-By default it connects to the LIVE trading endpoint. Pass --paper to use the
-paper-trading endpoint instead (fake money, paper API keys).
+By default it uses the paper endpoint when APCA_API_BASE_URL points at paper,
+otherwise live. Use --paper / --live to force one.
 
 Usage:
-    export APCA_API_KEY_ID=...
-    export APCA_API_SECRET_KEY=...
-    python3 check_account.py            # live
-    python3 check_account.py --paper    # paper trading
+    python3 check_account.py
+    python3 check_account.py --paper
+    python3 check_account.py --live
 """
 
 import argparse
-import os
-import sys
 
-from alpaca.trading.client import TradingClient
+from alpaca_client import build_client, is_paper_endpoint
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Read-only Alpaca account connectivity check."
     )
-    parser.add_argument(
-        "--paper",
-        action="store_true",
-        help="Connect to the paper-trading endpoint instead of live.",
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--paper", action="store_true", help="Force the paper-trading endpoint."
+    )
+    group.add_argument(
+        "--live", action="store_true", help="Force the live trading endpoint."
     )
     args = parser.parse_args()
 
-    api_key = os.environ.get("APCA_API_KEY_ID")
-    api_secret = os.environ.get("APCA_API_SECRET_KEY")
+    if args.paper:
+        paper = True
+    elif args.live:
+        paper = False
+    else:
+        paper = is_paper_endpoint()
 
-    if not api_key or not api_secret:
-        print(
-            "Error: set APCA_API_KEY_ID and APCA_API_SECRET_KEY environment "
-            "variables before running.",
-            file=sys.stderr,
-        )
-        return 1
-
-    env_label = "PAPER" if args.paper else "LIVE"
-
-    # This call is read-only; no orders are submitted.
-    client = TradingClient(api_key, api_secret, paper=args.paper)
+    env_label = "PAPER" if paper else "LIVE"
+    client = build_client(paper=paper)
 
     try:
         account = client.get_account()
     except Exception as exc:  # noqa: BLE001 - surface any auth/network error clearly
-        print(f"Failed to connect to Alpaca: {exc}", file=sys.stderr)
+        print(f"Failed to connect to Alpaca: {exc}")
         return 1
 
     print(f"Connected to Alpaca ({env_label}) successfully.\n")
